@@ -26,7 +26,11 @@ jobs:
           # once tomledit ships a fixed binary (or we provision a Rust
           # toolchain on the runner to build from source).
           - {os: windows-latest}
-          - {os: ubuntu-latest}
+          # Pinned to 24.04: `ubuntu-latest` moved to 26.04 (Oct 2026), but
+          # the pre-built Linux binaries renv restores are built for 24.04
+          # and link its system libraries (e.g. gert needs libgit2.so.1.7,
+          # which 26.04 does not ship). Move to 26.04 once binaries exist.
+          - {os: ubuntu-24.04}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
