@@ -26,7 +26,9 @@ jobs:
           # once tomledit ships a fixed binary (or we provision a Rust
           # toolchain on the runner to build from source).
           - {os: windows-latest}
-          - {os: ubuntu-latest}
+          # Pinned to 24.04 (noble) to match the Ubuntu binaries restored
+          # below; `ubuntu-latest` moved to 26.04 in Oct 2026.
+          - {os: ubuntu-24.04}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -42,7 +44,23 @@ jobs:
           r-version: 'renv'
           use-public-rspm: false
 
+      # renv.lock was snapshotted on RHEL 9, so many packages record Posit
+      # Package Manager's RHEL 9 *binary* repo as their Repository. renv
+      # always tries a package's recorded URL first, so on Ubuntu it installs
+      # RHEL binaries, which fail for packages linking system libraries (gert
+      # needs RHEL's libgit2.so.1.7). On Linux, point those URLs (and the
+      # default CRAN repo) at the matching Ubuntu 24.04 (noble) binaries.
+      # Package versions are unchanged; the edit only lives on the runner.
+      - name: Use Ubuntu package binaries for renv restore
+        if: runner.os == 'Linux'
+        run: |
+          sed -i 's#/cran/__linux__/rhel9/#/cran/__linux__/noble/#g' renv.lock
+          echo "RENV_CONFIG_REPOS_OVERRIDE=https://packagemanager.posit.co/cran/__linux__/noble/2026-06-21" >> "$GITHUB_ENV"
+
       - uses: r-lib/actions/setup-renv@v2
+        with:
+          # bumped so no cache populated with RHEL binaries is reused
+          cache-version: 2
 
       - uses: r-lib/actions/check-r-package@v2
         with:
